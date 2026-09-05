@@ -15,19 +15,20 @@ if command -v docker >/dev/null 2>&1; then
 fi
 
 section "Installing Docker Engine + Compose + Buildx"
+apt_install ca-certificates curl
 
 for pkg in docker.io docker-doc docker-compose docker-compose-v2 podman-docker containerd runc; do
-  sudo apt remove -y "$pkg" 2>/dev/null || true
+  run_as_root apt remove -y "$pkg" 2>/dev/null || true
 done
 
-sudo install -m 0755 -d /etc/apt/keyrings
+run_as_root install -m 0755 -d /etc/apt/keyrings
 
-sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
+run_as_root curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
   -o /etc/apt/keyrings/docker.asc
 
-sudo chmod a+r /etc/apt/keyrings/docker.asc
+run_as_root chmod a+r /etc/apt/keyrings/docker.asc
 
-sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
+run_as_root tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
 Types: deb
 URIs: https://download.docker.com/linux/ubuntu
 Suites: ${CODENAME}
@@ -36,7 +37,7 @@ Architectures: ${ARCH}
 Signed-By: /etc/apt/keyrings/docker.asc
 EOF
 
-sudo apt update
+run_as_root apt update
 
 apt_install \
   docker-ce \
@@ -45,10 +46,12 @@ apt_install \
   docker-buildx-plugin \
   docker-compose-plugin
 
-sudo systemctl enable docker
-sudo systemctl start docker
+run_as_root systemctl enable docker
+run_as_root systemctl start docker
 
-sudo usermod -aG docker "$USER"
+if [[ "$EUID" -ne 0 ]]; then
+  run_as_root usermod -aG docker "$(id -un)"
+fi
 
 echo "[docker] Docker installed successfully."
 echo "[docker] Running VS Code installer..."

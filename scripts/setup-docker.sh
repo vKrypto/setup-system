@@ -1,6 +1,11 @@
-sudo mkdir -p /etc/docker
+#!/usr/bin/env bash
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/helpers.sh"
 
-sudo tee /etc/docker/daemon.json > /dev/null <<'EOF'
+run_as_root mkdir -p /etc/docker
+
+run_as_root tee /etc/docker/daemon.json > /dev/null <<'EOF'
 {
   "log-driver": "json-file",
   "log-opts": {
@@ -16,7 +21,7 @@ sudo tee /etc/docker/daemon.json > /dev/null <<'EOF'
 }
 EOF
 
-sudo dockerd --validate --config-file=/etc/docker/daemon.json
-sudo systemctl daemon-reload
-sudo systemctl restart docker
-sudo systemctl status docker --no-pager
+run_as_root dockerd --validate --config-file=/etc/docker/daemon.json
+run_as_root systemctl daemon-reload
+run_as_root systemctl restart docker
+run_as_root systemctl status docker --no-pager

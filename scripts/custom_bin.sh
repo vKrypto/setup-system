@@ -16,7 +16,7 @@ section "Setting up /custom_bin"
 # Create /custom_bin directory
 # -----------------------------
 echo "[custom_bin] Creating /custom_bin directory..."
-sudo mkdir -p /custom_bin
+run_as_root mkdir -p /custom_bin
 echo "[custom_bin] Directory ready."
 
 # -----------------------------
@@ -24,7 +24,7 @@ echo "[custom_bin] Directory ready."
 # -----------------------------
 echo "[custom_bin] Writing commit script..."
 
-sudo tee /custom_bin/commit > /dev/null <<'EOF'
+run_as_root tee /custom_bin/commit > /dev/null <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 
@@ -46,7 +46,7 @@ git push
 echo ">> Done."
 EOF
 
-sudo chmod +x /custom_bin/commit
+run_as_root chmod +x /custom_bin/commit
 echo "[custom_bin] /custom_bin/commit installed."
 
 # -----------------------------

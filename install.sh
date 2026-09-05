@@ -27,8 +27,6 @@ if ask_yes_no "Install everything?" "y"; then
   INSTALL_ALL=true
 else
   ask_yes_no "Install base dev packages?" "y"                          && INSTALL_BASE=true
-  ask_yes_no "Install Docker Engine + Docker Compose + Buildx?" "y"   && INSTALL_DOCKER=true
-  ask_yes_no "Install Docker Desktop? GUI only, skip on server/EC2" "n" && INSTALL_DOCKER_DESKTOP=true
   ask_yes_no "Install latest Python using pyenv?" "y"                 && INSTALL_PYTHON=true
   ask_yes_no "Install NVM + latest Node.js + latest npm?" "y"         && INSTALL_NODE_NVM=true
   ask_yes_no "Install Yarn using Corepack?" "y"                       && INSTALL_YARN=true
@@ -47,9 +45,12 @@ if [[ "$INSTALL_ALL" == true ]]; then
   INSTALL_CUSTOM_BIN=true
   INSTALL_TERMINAL=true
 
-  if ask_yes_no "Also install Docker Desktop? GUI only, skip on server/EC2" "n"; then
-    INSTALL_DOCKER_DESKTOP=true
-  fi
+fi
+
+# Docker is always included; declining the GUI selects the CLI setup.
+INSTALL_DOCKER=true
+if ask_yes_no "Install Docker Desktop? Choose No for Docker CLI only (Engine + Compose + Buildx)" "n"; then
+  INSTALL_DOCKER_DESKTOP=true
 fi
 
 # -----------------------------
@@ -107,7 +108,7 @@ if [[ "$INSTALL_CUSTOM_BIN" == true ]] && [[ -f /custom_bin/commit ]]; then
   INSTALL_CUSTOM_BIN=false
 fi
 
-TARGET_HOME="$(eval echo "~${SUDO_USER:-$USER}")"
+TARGET_HOME="$(eval echo "~${SUDO_USER:-$(id -un)}")"
 if [[ "$INSTALL_TERMINAL" == true ]] && grep -q "black-green terminal theme" "$TARGET_HOME/.bashrc" 2>/dev/null; then
   echo "[skip] Terminal theme already configured in .bashrc."
   INSTALL_TERMINAL=false
@@ -132,8 +133,8 @@ echo "Starting install. No more questions will be asked."
 # -----------------------------
 section "Updating system"
 
-sudo apt update
-sudo apt upgrade -y
+run_as_root apt update
+run_as_root apt upgrade -y
 
 # -----------------------------
 # Run installers

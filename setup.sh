@@ -1,54 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export DEBIAN_FRONTEND=noninteractive
-export NEEDRESTART_MODE=a
-
-# -----------------------------
-# Helpers
-# -----------------------------
-ask_yes_no() {
-  local prompt="$1"
-  local default="${2:-n}"
-  local answer
-
-  if [[ "$default" == "y" ]]; then
-    read -r -p "$prompt [Y/n]: " answer
-    answer="${answer:-y}"
-  else
-    read -r -p "$prompt [y/N]: " answer
-    answer="${answer:-n}"
-  fi
-
-  [[ "$answer" =~ ^[Yy]$ ]]
-}
-
-section() {
-  echo
-  echo "=================================================="
-  echo "$1"
-  echo "=================================================="
-}
-
-require_ubuntu() {
-  . /etc/os-release
-
-  if [[ "${ID}" != "ubuntu" ]]; then
-    echo "Unsupported OS: ${ID}. This script is for Ubuntu."
-    exit 1
-  fi
-
-  ARCH="$(dpkg --print-architecture)"
-  CODENAME="${UBUNTU_CODENAME:-$VERSION_CODENAME}"
-
-  echo "Ubuntu: ${PRETTY_NAME}"
-  echo "Codename: ${CODENAME}"
-  echo "Architecture: ${ARCH}"
-}
-
-apt_install() {
-  sudo apt install -y "$@"
-}
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/scripts/helpers.sh"
 
 # -----------------------------
 # Start
@@ -70,8 +24,6 @@ if ask_yes_no "Install everything?" "y"; then
   INSTALL_ALL=true
 else
   ask_yes_no "Install base dev packages?" "y" && INSTALL_BASE=true
-  ask_yes_no "Install Docker Engine + Docker Compose + Buildx?" "y" && INSTALL_DOCKER=true
-  ask_yes_no "Install Docker Desktop? GUI only, skip on server/EC2" "n" && INSTALL_DOCKER_DESKTOP=true
   ask_yes_no "Install latest Python using pyenv?" "y" && INSTALL_PYTHON=true
   ask_yes_no "Install NVM + latest Node.js + latest npm?" "y" && INSTALL_NODE_NVM=true
   ask_yes_no "Install Yarn using Corepack?" "y" && INSTALL_YARN=true
@@ -86,9 +38,12 @@ if [[ "$INSTALL_ALL" == true ]]; then
   INSTALL_YARN=true
   INSTALL_GO=true
 
-  if ask_yes_no "Also install Docker Desktop? GUI only, skip on server/EC2" "n"; then
-    INSTALL_DOCKER_DESKTOP=true
-  fi
+fi
+
+# Docker is always included; declining the GUI selects the CLI setup.
+INSTALL_DOCKER=true
+if ask_yes_no "Install Docker Desktop? Choose No for Docker CLI only (Engine + Compose + Buildx)" "n"; then
+  INSTALL_DOCKER_DESKTOP=true
 fi
 
 section "Selected"
@@ -108,8 +63,8 @@ echo "Starting install. No more questions will be asked."
 # -----------------------------
 section "Updating system"
 
-sudo apt update
-sudo apt upgrade -y
+run_as_root apt update
+run_as_root apt upgrade -y
 
 # -----------------------------
 # Base packages
@@ -196,19 +151,20 @@ fi
 # -----------------------------
 if [[ "$INSTALL_DOCKER" == true ]]; then
   section "Installing Docker Engine + Compose + Buildx"
+  apt_install ca-certificates curl
 
   for pkg in docker.io docker-doc docker-compose docker-compose-v2 podman-docker containerd runc; do
-    sudo apt remove -y "$pkg" 2>/dev/null || true
+    run_as_root apt remove -y "$pkg" 2>/dev/null || true
   done
 
-  sudo install -m 0755 -d /etc/apt/keyrings
+  run_as_root install -m 0755 -d /etc/apt/keyrings
 
-  sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
+  run_as_root curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
     -o /etc/apt/keyrings/docker.asc
 
-  sudo chmod a+r /etc/apt/keyrings/docker.asc
+  run_as_root chmod a+r /etc/apt/keyrings/docker.asc
 
-  sudo tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
+  run_as_root tee /etc/apt/sources.list.d/docker.sources >/dev/null <<EOF
 Types: deb
 URIs: https://download.docker.com/linux/ubuntu
 Suites: ${CODENAME}
@@ -217,7 +173,7 @@ Architectures: ${ARCH}
 Signed-By: /etc/apt/keyrings/docker.asc
 EOF
 
-  sudo apt update
+  run_as_root apt update
 
   apt_install \
     docker-ce \
@@ -226,10 +182,12 @@ EOF
     docker-buildx-plugin \
     docker-compose-plugin
 
-  sudo systemctl enable docker
-  sudo systemctl start docker
+  run_as_root systemctl enable docker
+  run_as_root systemctl start docker
 
-  sudo usermod -aG docker "$USER"
+  if [[ "$EUID" -ne 0 ]]; then
+    run_as_root usermod -aG docker "$(id -un)"
+  fi
 fi
 
 # -----------------------------
@@ -248,9 +206,13 @@ if [[ "$INSTALL_DOCKER_DESKTOP" == true ]]; then
     wget -q "https://desktop.docker.com/linux/main/amd64/docker-desktop-amd64.deb" \
       -O "$DESKTOP_DEB"
 
-    sudo apt install -y "$DESKTOP_DEB" || sudo apt --fix-broken install -y
+    run_as_root apt install -y "$DESKTOP_DEB" || run_as_root apt --fix-broken install -y
 
-    systemctl --user enable docker-desktop || true
+    if [[ "$EUID" -ne 0 ]]; then
+      systemctl --user enable docker-desktop || true
+    else
+      echo "[docker-desktop] Installed. Start Desktop from a regular graphical user session."
+    fi
   fi
 fi
 
@@ -337,8 +299,8 @@ if [[ "$INSTALL_GO" == true ]]; then
   wget -q "https://go.dev/dl/${GO_TARBALL}" \
     -O "/tmp/${GO_TARBALL}"
 
-  sudo rm -rf /usr/local/go
-  sudo tar -C /usr/local -xzf "/tmp/${GO_TARBALL}"
+  run_as_root rm -rf /usr/local/go
+  run_as_root tar -C /usr/local -xzf "/tmp/${GO_TARBALL}"
 
   if ! grep -q '/usr/local/go/bin' "$HOME/.bashrc"; then
     cat >> "$HOME/.bashrc" <<'EOF'

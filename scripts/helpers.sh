@@ -1,5 +1,14 @@
 #!/usr/bin/env bash
 
+# Root shells do not need the sudo package.
+run_as_root() {
+  if [[ "$EUID" -eq 0 ]]; then
+    "$@"
+  else
+    sudo "$@"
+  fi
+}
+
 export DEBIAN_FRONTEND=noninteractive
 export NEEDRESTART_MODE=a
 
@@ -9,14 +18,14 @@ ask_yes_no() {
   local answer
 
   if [[ "$default" == "y" ]]; then
-    read -r -p "$prompt [Y/n]: " answer
+    read -r -p "$prompt [Y/n]: " answer || answer=""
     answer="${answer:-y}"
   else
-    read -r -p "$prompt [y/N]: " answer
+    read -r -p "$prompt [y/N]: " answer || answer=""
     answer="${answer:-n}"
   fi
 
-  [[ "$answer" =~ ^[Yy]$ ]]
+  [[ "$answer" =~ ^([Yy]|[Yy][Ee][Ss])$ ]]
 }
 
 section() {
@@ -43,5 +52,5 @@ require_ubuntu() {
 }
 
 apt_install() {
-  sudo apt install -y "$@"
+  run_as_root apt install -y "$@"
 }

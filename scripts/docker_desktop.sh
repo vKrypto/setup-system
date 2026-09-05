@@ -26,6 +26,10 @@ DESKTOP_DEB="/tmp/docker-desktop-amd64.deb"
 wget -q "https://desktop.docker.com/linux/main/amd64/docker-desktop-amd64.deb" \
   -O "$DESKTOP_DEB"
 
-sudo apt install -y "$DESKTOP_DEB" || sudo apt --fix-broken install -y
+run_as_root apt install -y "$DESKTOP_DEB" || run_as_root apt --fix-broken install -y
 
-systemctl --user enable docker-desktop || true
+if [[ "$EUID" -ne 0 ]]; then
+  systemctl --user enable docker-desktop || true
+else
+  echo "[docker-desktop] Installed. Start Desktop from a regular graphical user session."
+fi

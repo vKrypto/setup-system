@@ -33,8 +33,8 @@ GO_TARBALL="${GO_VERSION}.linux-${GO_ARCH}.tar.gz"
 wget -q "https://go.dev/dl/${GO_TARBALL}" \
   -O "/tmp/${GO_TARBALL}"
 
-sudo rm -rf /usr/local/go
-sudo tar -C /usr/local -xzf "/tmp/${GO_TARBALL}"
+run_as_root rm -rf /usr/local/go
+run_as_root tar -C /usr/local -xzf "/tmp/${GO_TARBALL}"
 
 if ! grep -q '/usr/local/go/bin' "$HOME/.bashrc"; then
   cat >> "$HOME/.bashrc" <<'EOF'

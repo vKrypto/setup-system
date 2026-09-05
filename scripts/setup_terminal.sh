@@ -11,7 +11,7 @@ PROFILE_NAME="BlackGreen"
 MARKER="# black-green terminal theme"
 
 # When run via sudo, target the real user's home — not root's
-TARGET_USER="${SUDO_USER:-$USER}"
+TARGET_USER="${SUDO_USER:-$(id -un)}"
 TARGET_HOME="$(eval echo "~$TARGET_USER")"
 BASHRC="$TARGET_HOME/.bashrc"
 

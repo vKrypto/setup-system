@@ -53,7 +53,7 @@ else
   ask_yes_no "Install latest LibreOffice?" "y"                        && INSTALL_LIBREOFFICE=true
   ask_yes_no "Install ChatGPT desktop (Codex)?" "y"                   && INSTALL_CODEX=true
   ask_yes_no "Install Claude Desktop?" "y"                            && INSTALL_CLAUDE_DESKTOP=true
-  ask_yes_no "Add status bar system monitor (RAM/CPU/temp via GNOME Vitals)?" "y" && INSTALL_STATUS_BAR=true
+  ask_yes_no "Add status bar system monitors (Vitals, Internet Speed Meter, CPUFreq, CPU Temp)?" "y" && INSTALL_STATUS_BAR=true
   ask_yes_no "Configure Git (user.name/email, credential.helper store, defaults)?" "y" && INSTALL_GIT_CONFIG=true
 fi
 
@@ -169,8 +169,8 @@ if [[ "$INSTALL_LIBREOFFICE" == true ]] && command -v libreoffice >/dev/null 2>&
   INSTALL_LIBREOFFICE=false
 fi
 
-if [[ "$INSTALL_CODEX" == true ]] && dpkg -l 2>/dev/null | grep -qi '^ii.*chatgpt'; then
-  echo "[skip] ChatGPT desktop (Codex) already installed."
+if [[ "$INSTALL_CODEX" == true ]] && { command -v chatgpt >/dev/null 2>&1 || dpkg -s chatgpt >/dev/null 2>&1; }; then
+  echo "[skip] ChatGPT desktop (Codex) already installed: $(dpkg-query -W -f='${Version}' chatgpt 2>/dev/null)."
   INSTALL_CODEX=false
 fi
 
@@ -179,8 +179,12 @@ if [[ "$INSTALL_CLAUDE_DESKTOP" == true ]] && dpkg -s claude-desktop-unofficial 
   INSTALL_CLAUDE_DESKTOP=false
 fi
 
-if [[ "$INSTALL_STATUS_BAR" == true ]] && [[ -d "$TARGET_HOME/.local/share/gnome-shell/extensions/Vitals@CoreCoding.com" ]]; then
-  echo "[skip] Status bar system monitor (Vitals) already installed."
+if [[ "$INSTALL_STATUS_BAR" == true ]] \
+  && [[ -d "$TARGET_HOME/.local/share/gnome-shell/extensions/Vitals@CoreCoding.com" ]] \
+  && [[ -d "$TARGET_HOME/.local/share/gnome-shell/extensions/InternetSpeedMeter@alshakib.dev" ]] \
+  && [[ -d "$TARGET_HOME/.local/share/gnome-shell/extensions/cpufreq@konkor" ]] \
+  && [[ -d "$TARGET_HOME/.local/share/gnome-shell/extensions/cputemp@tdolan21.github.io" ]]; then
+  echo "[skip] Status bar system monitor extensions already installed."
   INSTALL_STATUS_BAR=false
 fi
 
@@ -281,13 +285,15 @@ echo "LibreOffice:"
 libreoffice --version 2>/dev/null | head -1 || true
 
 echo "ChatGPT desktop (Codex):"
-dpkg -l 2>/dev/null | grep -qi '^ii.*chatgpt' && echo "installed" || true
+dpkg-query -W -f='${Version}\n' chatgpt 2>/dev/null || true
 
 echo "Claude Desktop:"
 dpkg-query -W -f='${Version}\n' claude-desktop-unofficial 2>/dev/null || true
 
-echo "Status bar monitor (Vitals):"
-[[ -d "$TARGET_HOME/.local/share/gnome-shell/extensions/Vitals@CoreCoding.com" ]] && echo "installed" || true
+echo "Status bar monitors:"
+for ext in Vitals@CoreCoding.com InternetSpeedMeter@alshakib.dev cpufreq@konkor cputemp@tdolan21.github.io; do
+  [[ -d "$TARGET_HOME/.local/share/gnome-shell/extensions/$ext" ]] && echo "  $ext: installed"
+done || true
 
 echo "Git config ($TARGET_HOME/.gitconfig):"
 git config --file "$TARGET_HOME/.gitconfig" user.name 2>/dev/null || true

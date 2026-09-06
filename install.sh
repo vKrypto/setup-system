@@ -27,6 +27,7 @@ INSTALL_POSTMAN=false
 INSTALL_LIBREOFFICE=false
 INSTALL_CODEX=false
 INSTALL_CLAUDE_DESKTOP=false
+INSTALL_STATUS_BAR=false
 INSTALL_ALL=false
 
 if ask_yes_no "Install everything?" "y"; then
@@ -45,6 +46,7 @@ else
   ask_yes_no "Install latest LibreOffice?" "y"                        && INSTALL_LIBREOFFICE=true
   ask_yes_no "Install ChatGPT desktop (Codex)?" "y"                   && INSTALL_CODEX=true
   ask_yes_no "Install Claude Desktop?" "y"                            && INSTALL_CLAUDE_DESKTOP=true
+  ask_yes_no "Add status bar system monitor (RAM/CPU/temp via GNOME Vitals)?" "y" && INSTALL_STATUS_BAR=true
 fi
 
 if [[ "$INSTALL_ALL" == true ]]; then
@@ -62,6 +64,7 @@ if [[ "$INSTALL_ALL" == true ]]; then
   INSTALL_LIBREOFFICE=true
   INSTALL_CODEX=true
   INSTALL_CLAUDE_DESKTOP=true
+  INSTALL_STATUS_BAR=true
 
 fi
 
@@ -162,6 +165,11 @@ if [[ "$INSTALL_CLAUDE_DESKTOP" == true ]] && dpkg -s claude-desktop-unofficial 
   INSTALL_CLAUDE_DESKTOP=false
 fi
 
+if [[ "$INSTALL_STATUS_BAR" == true ]] && [[ -d "$TARGET_HOME/.local/share/gnome-shell/extensions/Vitals@CoreCoding.com" ]]; then
+  echo "[skip] Status bar system monitor (Vitals) already installed."
+  INSTALL_STATUS_BAR=false
+fi
+
 section "Selected"
 echo "Base packages:        $(_label "$INSTALL_BASE")"
 echo "Docker Engine:        $(_label "$INSTALL_DOCKER")"
@@ -178,6 +186,7 @@ echo "Postman:              $(_label "$INSTALL_POSTMAN")"
 echo "LibreOffice:          $(_label "$INSTALL_LIBREOFFICE")"
 echo "ChatGPT desktop:      $(_label "$INSTALL_CODEX")"
 echo "Claude Desktop:       $(_label "$INSTALL_CLAUDE_DESKTOP")"
+echo "Status bar monitor:   $(_label "$INSTALL_STATUS_BAR")"
 
 echo
 echo "Starting install. No more questions will be asked."
@@ -208,6 +217,7 @@ run_as_root apt upgrade -y
 [[ "$INSTALL_LIBREOFFICE" == true ]]    && bash "$SCRIPT_DIR/scripts/libreoffice.sh"
 [[ "$INSTALL_CODEX" == true ]]          && bash "$SCRIPT_DIR/scripts/codex.sh"
 [[ "$INSTALL_CLAUDE_DESKTOP" == true ]] && bash "$SCRIPT_DIR/scripts/claude_desktop.sh"
+[[ "$INSTALL_STATUS_BAR" == true ]]     && bash "$SCRIPT_DIR/scripts/status_bar.sh"
 
 # -----------------------------
 # Final versions
@@ -259,6 +269,9 @@ dpkg -l 2>/dev/null | grep -qi '^ii.*chatgpt' && echo "installed" || true
 
 echo "Claude Desktop:"
 dpkg-query -W -f='${Version}\n' claude-desktop-unofficial 2>/dev/null || true
+
+echo "Status bar monitor (Vitals):"
+[[ -d "$TARGET_HOME/.local/share/gnome-shell/extensions/Vitals@CoreCoding.com" ]] && echo "installed" || true
 
 section "Done"
 

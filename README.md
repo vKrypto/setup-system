@@ -22,6 +22,7 @@ graphical user session; root uses the system Docker Engine.
 - **LibreOffice** (`scripts/libreoffice.sh`) — adds `ppa:libreoffice/ppa` for the newest release on amd64; falls back to the distro package elsewhere.
 - **ChatGPT desktop / Codex** (`scripts/codex.sh`) — OpenAI's `chatgpt_amd64.deb`, amd64 only.
 - **Claude Desktop** (`scripts/claude_desktop.sh`) — Anthropic doesn't publish a first-party apt repo for direct scripted installs, so this adds the [claude-desktop-debian](https://github.com/aaddrick/claude-desktop-debian) project's apt mirror (package `claude-desktop-unofficial`), which repackages Anthropic's official `.deb` byte-for-byte and adds a small Linux launcher.
+- **Status bar system monitor** (`scripts/status_bar.sh`) — installs `lm-sensors` (auto-detected via `sensors-detect --auto`) plus `gnome-shell-extension-manager`, and installs+enables the [Vitals](https://github.com/corecoding/Vitals) GNOME Shell extension (RAM, CPU, temperature, network, etc. in the top panel). Only runs under an active GNOME Shell desktop session — it's skipped with a message on headless servers or other desktop environments, where `lm-sensors` is still installed so `sensors` works from the CLI.
 
 `scripts/python.sh` installs the latest Python 3 via `pyenv` and sets it as
 global, and also builds Python 3.6.x alongside it (available via

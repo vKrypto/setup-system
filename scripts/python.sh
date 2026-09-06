@@ -56,9 +56,18 @@ export PATH="$PYENV_ROOT/bin:$PATH"
 eval "$(pyenv init - bash)"
 
 LATEST_PYTHON="$(pyenv install -l | sed 's/^ *//' | grep -E '^3\.[0-9]+\.[0-9]+$' | tail -1)"
+LEGACY_PYTHON="$(pyenv install -l | sed 's/^ *//' | grep -E '^3\.6\.[0-9]+$' | tail -1)"
 
 echo "Installing Python: $LATEST_PYTHON"
 pyenv install -s "$LATEST_PYTHON"
+
+if [[ -n "$LEGACY_PYTHON" ]]; then
+  echo "Installing Python: $LEGACY_PYTHON (legacy, kept alongside $LATEST_PYTHON)"
+  pyenv install -s "$LEGACY_PYTHON" || echo "[python] WARNING: $LEGACY_PYTHON failed to build (EOL release, commonly fails against modern OpenSSL). Continuing without it."
+else
+  echo "[python] No 3.6.x build found via pyenv; skipping legacy Python."
+fi
+
 pyenv global "$LATEST_PYTHON"
 
 python -m pip install --upgrade pip setuptools wheel

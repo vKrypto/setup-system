@@ -21,18 +21,30 @@ INSTALL_YARN=false
 INSTALL_GO=false
 INSTALL_CUSTOM_BIN=false
 INSTALL_TERMINAL=false
+INSTALL_VSCODE=false
+INSTALL_CHROME=false
+INSTALL_POSTMAN=false
+INSTALL_LIBREOFFICE=false
+INSTALL_CODEX=false
+INSTALL_CLAUDE_DESKTOP=false
 INSTALL_ALL=false
 
 if ask_yes_no "Install everything?" "y"; then
   INSTALL_ALL=true
 else
   ask_yes_no "Install base dev packages?" "y"                          && INSTALL_BASE=true
-  ask_yes_no "Install latest Python using pyenv?" "y"                 && INSTALL_PYTHON=true
+  ask_yes_no "Install latest Python using pyenv (+ Python 3.6)?" "y"  && INSTALL_PYTHON=true
   ask_yes_no "Install NVM + latest Node.js + latest npm?" "y"         && INSTALL_NODE_NVM=true
   ask_yes_no "Install Yarn using Corepack?" "y"                       && INSTALL_YARN=true
   ask_yes_no "Install latest Go from go.dev?" "y"                     && INSTALL_GO=true
   ask_yes_no "Set up /custom_bin tools (commit, etc.)?" "y"           && INSTALL_CUSTOM_BIN=true
   ask_yes_no "Set up black & green terminal theme?" "y"               && INSTALL_TERMINAL=true
+  ask_yes_no "Install latest VS Code?" "y"                            && INSTALL_VSCODE=true
+  ask_yes_no "Install latest Google Chrome?" "y"                      && INSTALL_CHROME=true
+  ask_yes_no "Install latest Postman?" "y"                            && INSTALL_POSTMAN=true
+  ask_yes_no "Install latest LibreOffice?" "y"                        && INSTALL_LIBREOFFICE=true
+  ask_yes_no "Install ChatGPT desktop (Codex)?" "y"                   && INSTALL_CODEX=true
+  ask_yes_no "Install Claude Desktop?" "y"                            && INSTALL_CLAUDE_DESKTOP=true
 fi
 
 if [[ "$INSTALL_ALL" == true ]]; then
@@ -44,6 +56,12 @@ if [[ "$INSTALL_ALL" == true ]]; then
   INSTALL_GO=true
   INSTALL_CUSTOM_BIN=true
   INSTALL_TERMINAL=true
+  INSTALL_VSCODE=true
+  INSTALL_CHROME=true
+  INSTALL_POSTMAN=true
+  INSTALL_LIBREOFFICE=true
+  INSTALL_CODEX=true
+  INSTALL_CLAUDE_DESKTOP=true
 
 fi
 
@@ -114,6 +132,36 @@ if [[ "$INSTALL_TERMINAL" == true ]] && grep -q "black-green terminal theme" "$T
   INSTALL_TERMINAL=false
 fi
 
+if [[ "$INSTALL_VSCODE" == true ]] && (command -v code >/dev/null 2>&1 || dpkg -s code >/dev/null 2>&1); then
+  echo "[skip] VS Code already installed."
+  INSTALL_VSCODE=false
+fi
+
+if [[ "$INSTALL_CHROME" == true ]] && command -v google-chrome >/dev/null 2>&1; then
+  echo "[skip] Google Chrome already installed: $(google-chrome --version 2>/dev/null)."
+  INSTALL_CHROME=false
+fi
+
+if [[ "$INSTALL_POSTMAN" == true ]] && { [[ -x /opt/Postman/Postman ]] || command -v postman >/dev/null 2>&1; }; then
+  echo "[skip] Postman already installed."
+  INSTALL_POSTMAN=false
+fi
+
+if [[ "$INSTALL_LIBREOFFICE" == true ]] && command -v libreoffice >/dev/null 2>&1; then
+  echo "[skip] LibreOffice already installed."
+  INSTALL_LIBREOFFICE=false
+fi
+
+if [[ "$INSTALL_CODEX" == true ]] && dpkg -l 2>/dev/null | grep -qi '^ii.*chatgpt'; then
+  echo "[skip] ChatGPT desktop (Codex) already installed."
+  INSTALL_CODEX=false
+fi
+
+if [[ "$INSTALL_CLAUDE_DESKTOP" == true ]] && dpkg -s claude-desktop-unofficial >/dev/null 2>&1; then
+  echo "[skip] Claude Desktop already installed."
+  INSTALL_CLAUDE_DESKTOP=false
+fi
+
 section "Selected"
 echo "Base packages:        $(_label "$INSTALL_BASE")"
 echo "Docker Engine:        $(_label "$INSTALL_DOCKER")"
@@ -124,6 +172,12 @@ echo "Yarn/Corepack:        $(_label "$INSTALL_YARN")"
 echo "Go:                   $(_label "$INSTALL_GO")"
 echo "Custom bin tools:     $(_label "$INSTALL_CUSTOM_BIN")"
 echo "Terminal theme:       $(_label "$INSTALL_TERMINAL")"
+echo "VS Code:              $(_label "$INSTALL_VSCODE")"
+echo "Google Chrome:        $(_label "$INSTALL_CHROME")"
+echo "Postman:              $(_label "$INSTALL_POSTMAN")"
+echo "LibreOffice:          $(_label "$INSTALL_LIBREOFFICE")"
+echo "ChatGPT desktop:      $(_label "$INSTALL_CODEX")"
+echo "Claude Desktop:       $(_label "$INSTALL_CLAUDE_DESKTOP")"
 
 echo
 echo "Starting install. No more questions will be asked."
@@ -148,6 +202,12 @@ run_as_root apt upgrade -y
 [[ "$INSTALL_GO" == true ]]             && bash "$SCRIPT_DIR/scripts/go.sh"
 [[ "$INSTALL_CUSTOM_BIN" == true ]]     && bash "$SCRIPT_DIR/scripts/custom_bin.sh"
 [[ "$INSTALL_TERMINAL" == true ]]       && bash "$SCRIPT_DIR/scripts/setup_terminal.sh"
+[[ "$INSTALL_VSCODE" == true ]]         && bash "$SCRIPT_DIR/scripts/vscode.sh"
+[[ "$INSTALL_CHROME" == true ]]         && bash "$SCRIPT_DIR/scripts/chrome.sh"
+[[ "$INSTALL_POSTMAN" == true ]]        && bash "$SCRIPT_DIR/scripts/postman.sh"
+[[ "$INSTALL_LIBREOFFICE" == true ]]    && bash "$SCRIPT_DIR/scripts/libreoffice.sh"
+[[ "$INSTALL_CODEX" == true ]]          && bash "$SCRIPT_DIR/scripts/codex.sh"
+[[ "$INSTALL_CLAUDE_DESKTOP" == true ]] && bash "$SCRIPT_DIR/scripts/claude_desktop.sh"
 
 # -----------------------------
 # Final versions
@@ -160,6 +220,7 @@ python3 --version || true
 echo "Python pyenv/global:"
 python --version || true
 pip --version || true
+[[ -d "$HOME/.pyenv" ]] && pyenv versions || true
 
 echo "Docker:"
 docker --version || true
@@ -180,6 +241,24 @@ yarn -v || true
 echo "Go:"
 export PATH="/usr/local/go/bin:$HOME/go/bin:$PATH"
 go version || true
+
+echo "VS Code:"
+code --version 2>/dev/null | head -1 || true
+
+echo "Google Chrome:"
+google-chrome --version 2>/dev/null || true
+
+echo "Postman:"
+[[ -x /opt/Postman/Postman ]] && echo "installed at /opt/Postman" || true
+
+echo "LibreOffice:"
+libreoffice --version 2>/dev/null | head -1 || true
+
+echo "ChatGPT desktop (Codex):"
+dpkg -l 2>/dev/null | grep -qi '^ii.*chatgpt' && echo "installed" || true
+
+echo "Claude Desktop:"
+dpkg-query -W -f='${Version}\n' claude-desktop-unofficial 2>/dev/null || true
 
 section "Done"
 

@@ -9,8 +9,6 @@ require_ubuntu
 
 if command -v docker >/dev/null 2>&1; then
   echo "[docker] Docker already installed: $(docker --version). Skipping."
-  echo "[docker] Running VS Code installer..."
-  bash "$SCRIPT_DIR/vscode.sh"
   exit 0
 fi
 
@@ -54,5 +52,3 @@ if [[ "$EUID" -ne 0 ]]; then
 fi
 
 echo "[docker] Docker installed successfully."
-echo "[docker] Running VS Code installer..."
-bash "$SCRIPT_DIR/vscode.sh"

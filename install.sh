@@ -7,6 +7,10 @@ source "$SCRIPT_DIR/scripts/helpers.sh"
 
 require_ubuntu
 
+# When run via sudo, target the real user's home — not root's
+TARGET_USER="${SUDO_USER:-$(id -un)}"
+TARGET_HOME="$(eval echo "~$TARGET_USER")"
+
 # -----------------------------
 # Choose what to install
 # -----------------------------
@@ -28,7 +32,10 @@ INSTALL_LIBREOFFICE=false
 INSTALL_CODEX=false
 INSTALL_CLAUDE_DESKTOP=false
 INSTALL_STATUS_BAR=false
+INSTALL_GIT_CONFIG=false
 INSTALL_ALL=false
+GIT_NAME=""
+GIT_EMAIL=""
 
 if ask_yes_no "Install everything?" "y"; then
   INSTALL_ALL=true
@@ -47,6 +54,7 @@ else
   ask_yes_no "Install ChatGPT desktop (Codex)?" "y"                   && INSTALL_CODEX=true
   ask_yes_no "Install Claude Desktop?" "y"                            && INSTALL_CLAUDE_DESKTOP=true
   ask_yes_no "Add status bar system monitor (RAM/CPU/temp via GNOME Vitals)?" "y" && INSTALL_STATUS_BAR=true
+  ask_yes_no "Configure Git (user.name/email, credential.helper store, defaults)?" "y" && INSTALL_GIT_CONFIG=true
 fi
 
 if [[ "$INSTALL_ALL" == true ]]; then
@@ -65,8 +73,15 @@ if [[ "$INSTALL_ALL" == true ]]; then
   INSTALL_CODEX=true
   INSTALL_CLAUDE_DESKTOP=true
   INSTALL_STATUS_BAR=true
+  INSTALL_GIT_CONFIG=true
 
 fi
+
+if [[ "$INSTALL_GIT_CONFIG" == true ]]; then
+  read -r -p "  Git user.name (leave blank to keep existing/skip): " GIT_NAME || GIT_NAME=""
+  read -r -p "  Git user.email (leave blank to keep existing/skip): " GIT_EMAIL || GIT_EMAIL=""
+fi
+export GIT_NAME GIT_EMAIL
 
 # Docker is always included; declining the GUI selects the CLI setup.
 INSTALL_DOCKER=true
@@ -129,7 +144,6 @@ if [[ "$INSTALL_CUSTOM_BIN" == true ]] && [[ -f /custom_bin/commit ]]; then
   INSTALL_CUSTOM_BIN=false
 fi
 
-TARGET_HOME="$(eval echo "~${SUDO_USER:-$(id -un)}")"
 if [[ "$INSTALL_TERMINAL" == true ]] && grep -q "black-green terminal theme" "$TARGET_HOME/.bashrc" 2>/dev/null; then
   echo "[skip] Terminal theme already configured in .bashrc."
   INSTALL_TERMINAL=false
@@ -187,6 +201,7 @@ echo "LibreOffice:          $(_label "$INSTALL_LIBREOFFICE")"
 echo "ChatGPT desktop:      $(_label "$INSTALL_CODEX")"
 echo "Claude Desktop:       $(_label "$INSTALL_CLAUDE_DESKTOP")"
 echo "Status bar monitor:   $(_label "$INSTALL_STATUS_BAR")"
+echo "Git config:           $(_label "$INSTALL_GIT_CONFIG")"
 
 echo
 echo "Starting install. No more questions will be asked."
@@ -218,6 +233,7 @@ run_as_root apt upgrade -y
 [[ "$INSTALL_CODEX" == true ]]          && bash "$SCRIPT_DIR/scripts/codex.sh"
 [[ "$INSTALL_CLAUDE_DESKTOP" == true ]] && bash "$SCRIPT_DIR/scripts/claude_desktop.sh"
 [[ "$INSTALL_STATUS_BAR" == true ]]     && bash "$SCRIPT_DIR/scripts/status_bar.sh"
+[[ "$INSTALL_GIT_CONFIG" == true ]]     && bash "$SCRIPT_DIR/scripts/git_config.sh"
 
 # -----------------------------
 # Final versions
@@ -272,6 +288,11 @@ dpkg-query -W -f='${Version}\n' claude-desktop-unofficial 2>/dev/null || true
 
 echo "Status bar monitor (Vitals):"
 [[ -d "$TARGET_HOME/.local/share/gnome-shell/extensions/Vitals@CoreCoding.com" ]] && echo "installed" || true
+
+echo "Git config ($TARGET_HOME/.gitconfig):"
+git config --file "$TARGET_HOME/.gitconfig" user.name 2>/dev/null || true
+git config --file "$TARGET_HOME/.gitconfig" user.email 2>/dev/null || true
+git config --file "$TARGET_HOME/.gitconfig" credential.helper 2>/dev/null || true
 
 section "Done"
 
